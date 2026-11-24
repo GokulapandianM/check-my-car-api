@@ -1,0 +1,34 @@
+meta {
+  name: 6. Send OTP
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/send-otp
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "emailOrPhone": "{{testEmail}}",
+    "purpose": "login"
+  }
+}
+
+docs {
+  Mock channel — the actual 6-digit code is only printed to the API
+  server's console (`[OTP] Target: ... | Code: ...`), never returned in
+  the response. Copy it into this environment's `otp` variable before
+  running "7. Verify OTP".
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("returns expiresIn", function () {
+    expect(res.body.data.expiresIn).to.equal(300);
+  });
+}

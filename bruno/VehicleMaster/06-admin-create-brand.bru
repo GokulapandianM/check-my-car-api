@@ -1,0 +1,39 @@
+meta {
+  name: 6. Admin Create Brand
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/admin/vehicle-master/brands
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Test Motors {{timestamp}}",
+    "country": "India",
+    "category": "mass_market"
+  }
+}
+
+script:pre-request {
+  bru.setVar("timestamp", Date.now());
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    bru.setEnvVar("testBrandId", res.body.data._id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

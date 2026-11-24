@@ -1,0 +1,31 @@
+meta {
+  name: 9. Admin Suspend Throwaway User
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/admin/users/{{throwawayUserId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+body:json {
+  {
+    "isActive": false,
+    "reason": "Bruno collection demo suspension"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("user is now inactive", function () {
+    expect(res.body.data.isActive).to.equal(false);
+  });
+}

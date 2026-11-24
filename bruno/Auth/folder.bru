@@ -1,0 +1,38 @@
+meta {
+  name: Auth
+  seq: 1
+}
+
+docs {
+  # Auth flow
+
+  Run in order (Bruno's "Run Folder" executes by `seq`):
+
+  1. **Register** — creates a fresh test user each run (dynamic email/phone
+     generated in a pre-request script) and captures tokens into the
+     environment.
+  2. **Login** — re-authenticates the same generated user, refreshes the
+     captured tokens.
+  3. **Me** — fetches the current user with the captured access token.
+  4. **Refresh** — exchanges the refresh token for a new access token.
+  5. **Logout** — revokes all sessions for that user.
+  6. **Send OTP** — sends an OTP to the test user. Mock channel: the actual
+     6-digit code is only printed to the API server's console, not
+     returned in the response.
+  7. **Verify OTP** — set the environment's `otp` variable to the code
+     from step 6's server console output before running this.
+  8. **Forgot Password** — requests a reset token. Mock channel: the token
+     is only printed to the API server's console, not returned in the
+     response.
+  9. **Reset Password** — set the environment's `resetToken` variable to
+     the token from step 8's server console output before running this.
+  10. **Change Password** — requires a valid access token. Step 5 (Logout)
+      revoked the session, so re-run "2. Login" first if running this out
+      of full-sequence order.
+
+  The Users/Cities/VehicleMaster/Vehicles/Coupons/Slots/Bookings folders
+  all reuse this folder's `{{accessToken}}`/`{{testUserId}}` for the
+  customer they act as. Only run "1. Register" (not the full Auth folder)
+  before them — running the whole Auth folder revokes the session at step
+  5 (Logout), which would 401 every later folder.
+}

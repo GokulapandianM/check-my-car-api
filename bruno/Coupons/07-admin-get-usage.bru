@@ -1,0 +1,25 @@
+meta {
+  name: 7. Admin Get Usage
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/coupons/{{couponId}}/usage
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("no usage yet for this throwaway coupon", function () {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.data.length).to.equal(0);
+  });
+}

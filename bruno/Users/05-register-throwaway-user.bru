@@ -1,0 +1,38 @@
+meta {
+  name: 5. Register Throwaway User
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{throwawayEmail}}",
+    "phone": "{{throwawayPhone}}",
+    "password": "S3curePass1",
+    "fullName": "Disposable Test User"
+  }
+}
+
+script:pre-request {
+  const uniqueSuffix = Date.now();
+  bru.setEnvVar("throwawayEmail", `throwaway+${uniqueSuffix}@example.com`);
+  bru.setEnvVar("throwawayPhone", `+918${String(uniqueSuffix).slice(-9)}`);
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.user) {
+    bru.setEnvVar("throwawayUserId", res.body.data.user.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

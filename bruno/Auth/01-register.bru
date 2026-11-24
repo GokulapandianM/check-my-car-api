@@ -1,0 +1,48 @@
+meta {
+  name: 1. Register
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{testEmail}}",
+    "phone": "{{testPhone}}",
+    "password": "S3curePass1",
+    "fullName": "Jane Doe"
+  }
+}
+
+script:pre-request {
+  const uniqueSuffix = Date.now();
+  bru.setEnvVar("testEmail", `jane.doe+${uniqueSuffix}@example.com`);
+  bru.setEnvVar("testPhone", `+919${String(uniqueSuffix).slice(-9)}`);
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.tokens) {
+    bru.setEnvVar("accessToken", res.body.data.tokens.accessToken);
+    bru.setEnvVar("refreshToken", res.body.data.tokens.refreshToken);
+  }
+  if (res.body && res.body.data && res.body.data.user) {
+    bru.setEnvVar("testUserId", res.body.data.user.id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("returns user and tokens, no password field", function () {
+    expect(res.body.data.user.email).to.be.a("string");
+    expect(res.body.data.user.password).to.equal(undefined);
+    expect(res.body.data.tokens.accessToken).to.be.a("string");
+    expect(res.body.data.tokens.refreshToken).to.be.a("string");
+  });
+}

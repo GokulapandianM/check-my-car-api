@@ -1,0 +1,31 @@
+meta {
+  name: 7. Admin Assign Inspector
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/bookings/{{bookingId}}/assign-inspector
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+body:json {
+  {
+    "inspectorId": "{{inspectorId}}"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("inspector assigned, status auto-bumped", function () {
+    expect(res.body.data.inspector._id).to.equal(bru.getEnvVar("inspectorId"));
+    expect(res.body.data.status).to.equal("assigned");
+  });
+}

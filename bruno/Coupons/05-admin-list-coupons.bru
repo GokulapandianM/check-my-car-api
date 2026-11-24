@@ -1,0 +1,29 @@
+meta {
+  name: 5. Admin List Coupons
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/coupons?page=1&limit=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 20
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns a paginated list", function () {
+    expect(res.body.data.data).to.be.an("array");
+  });
+}

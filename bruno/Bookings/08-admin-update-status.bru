@@ -1,0 +1,32 @@
+meta {
+  name: 8. Admin Update Status
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/admin/bookings/{{bookingId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+body:json {
+  {
+    "status": "in_progress",
+    "adminNotes": "Inspector en route"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("status advanced", function () {
+    expect(res.body.data.status).to.equal("in_progress");
+    expect(res.body.data.adminNotes).to.equal("Inspector en route");
+  });
+}

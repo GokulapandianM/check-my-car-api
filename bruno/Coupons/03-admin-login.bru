@@ -1,0 +1,30 @@
+meta {
+  name: 3. Admin Login
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "emailOrPhone": "admin@carboy.in",
+    "password": "Admin@123"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.tokens) {
+    bru.setEnvVar("adminAccessToken", res.body.data.tokens.accessToken);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

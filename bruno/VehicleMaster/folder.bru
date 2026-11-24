@@ -1,0 +1,21 @@
+meta {
+  name: VehicleMaster
+  seq: 4
+}
+
+docs {
+  # Vehicle Master Data flow
+
+  Public browsing needs no auth.
+
+  1. List Brands — captures `{{brandId}}` (Maruti Suzuki, seeded) for the
+     Vehicles folder's create-vehicle request.
+  2. List Models for Brand — captures `{{modelId}}` (Swift, seeded).
+  3. Get Years for Model.
+  4. Search.
+  5. Admin Login — as **super admin**: this controller is
+     `@Roles(SUPER_ADMIN)` at the class level, unlike Coupons/Bookings/
+     Users which only need `ADMIN`.
+  6-7. Admin creates a throwaway brand, then a throwaway model under it
+     (never touching the real seeded Maruti Suzuki/Swift data).
+}

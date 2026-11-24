@@ -1,0 +1,18 @@
+meta {
+  name: Coupons
+  seq: 6
+}
+
+docs {
+  # Coupons flow
+
+  Run "1. Register" from the Auth folder first (`{{accessToken}}`).
+
+  1. Validate — WELCOME10 against a used_car order (dry-run, no usage
+     recorded; always 201, check the `valid` field).
+  2. List Available Coupons.
+  3. Admin Login (`ADMIN` is enough here — unlike VehicleMaster/Cities'
+     create endpoints, this controller only needs `@Roles(ADMIN)`).
+  4-7. Admin CRUD + usage lookup on a throwaway coupon code, deleted at
+     the end so re-runs don't collide on the unique `code` field.
+}

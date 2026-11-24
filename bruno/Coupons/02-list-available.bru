@@ -1,0 +1,25 @@
+meta {
+  name: 2. List Available Coupons
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/coupons/available
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns coupons this first-time user can use", function () {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.data.length).to.be.greaterThan(0);
+  });
+}

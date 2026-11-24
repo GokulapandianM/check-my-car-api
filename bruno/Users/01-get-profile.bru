@@ -1,0 +1,24 @@
+meta {
+  name: 1. Get Profile
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/users/profile
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns the profile", function () {
+    expect(res.body.data.email).to.equal(bru.getEnvVar("testEmail"));
+  });
+}

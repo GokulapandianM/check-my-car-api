@@ -1,0 +1,25 @@
+meta {
+  name: 3. List My Vehicles
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/vehicles
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns both saved vehicles", function () {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.data.length).to.be.greaterThan(1);
+  });
+}

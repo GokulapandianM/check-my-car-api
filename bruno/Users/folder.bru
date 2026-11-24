@@ -1,0 +1,22 @@
+meta {
+  name: Users
+  seq: 2
+}
+
+docs {
+  # Users flow
+
+  Run "1. Register" from the Auth folder first to populate
+  `{{accessToken}}`/`{{testUserId}}` — do not run the full Auth folder
+  (its Logout step revokes the session).
+
+  1-4. Customer profile self-service, using `{{accessToken}}`.
+  5. **Register Throwaway User** — a second, disposable user created just
+     so step 8 has someone safe to suspend without touching the shared
+     `{{accessToken}}` customer other folders depend on.
+  6. **Admin Login** — seeded `admin@carboy.in`, captures
+     `{{adminAccessToken}}` (reused by every later admin-scoped folder).
+  7. **Admin List Users** / **Admin Get User** — read-only.
+  8. **Admin Suspend Throwaway User** — flips the throwaway user (not the
+     shared one) to inactive, demonstrating the endpoint safely.
+}

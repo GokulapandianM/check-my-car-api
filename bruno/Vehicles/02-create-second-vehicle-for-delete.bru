@@ -1,0 +1,37 @@
+meta {
+  name: 2. Create Second Vehicle (for delete demo)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/vehicles
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "brandId": "{{brandId}}",
+    "modelId": "{{modelId}}",
+    "year": 2019,
+    "fuelType": "petrol",
+    "transmission": "manual"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    bru.setEnvVar("vehicleIdForDelete", res.body.data._id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

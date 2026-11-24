@@ -1,0 +1,28 @@
+meta {
+  name: 2. List Models for Brand
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/vehicle-master/brands/{{brandId}}/models
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    const swift = res.body.data.find((m) => m.name === "Swift");
+    if (swift) bru.setEnvVar("modelId", swift._id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns models including Swift", function () {
+    expect(res.body.data).to.be.an("array");
+    expect(bru.getEnvVar("modelId")).to.be.a("string");
+  });
+}

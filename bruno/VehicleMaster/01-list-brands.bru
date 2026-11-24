@@ -1,0 +1,28 @@
+meta {
+  name: 1. List Brands
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/vehicle-master/brands
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    const maruti = res.body.data.find((b) => b.name === "Maruti Suzuki");
+    if (maruti) bru.setEnvVar("brandId", maruti._id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns brands including Maruti Suzuki", function () {
+    expect(res.body.data).to.be.an("array");
+    expect(bru.getEnvVar("brandId")).to.be.a("string");
+  });
+}

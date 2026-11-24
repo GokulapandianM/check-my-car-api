@@ -1,0 +1,32 @@
+meta {
+  name: 4. Refresh
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.accessToken) {
+    bru.setEnvVar("accessToken", res.body.data.accessToken);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("returns a new access token", function () {
+    expect(res.body.data.accessToken).to.be.a("string");
+  });
+}

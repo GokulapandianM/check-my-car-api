@@ -1,0 +1,46 @@
+meta {
+  name: 6. Admin Create City
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/admin/cities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+body:json {
+  {
+    "name": "Bruno Test City {{timestamp}}",
+    "state": "Test State",
+    "isActive": true,
+    "isComingSoon": false,
+    "serviceRadius": 25,
+    "pincodes": ["999001", "999002"],
+    "basePriceMultiplier": 1.0
+  }
+}
+
+script:pre-request {
+  bru.setVar("timestamp", Date.now());
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    bru.setEnvVar("testCityId", res.body.data._id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("city created", function () {
+    expect(res.body.data._id).to.be.a("string");
+  });
+}

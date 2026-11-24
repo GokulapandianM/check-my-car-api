@@ -1,0 +1,20 @@
+meta {
+  name: Vehicles
+  seq: 5
+}
+
+docs {
+  # Vehicles flow
+
+  Run "1. Register" from the Auth folder first (populates
+  `{{accessToken}}`), and the VehicleMaster folder's steps 1-2 (populates
+  `{{brandId}}`/`{{modelId}}` — Maruti Suzuki / Swift).
+
+  1. Create Vehicle — captures `{{vehicleId}}`, kept saved for the
+     Bookings folder to book against.
+  2. Create a second, disposable vehicle — captures
+     `{{vehicleIdForDelete}}`, used only by step 6 so the delete demo
+     doesn't touch the vehicle Bookings needs.
+  3-5. List / Get / Update (against `{{vehicleId}}`).
+  6. Delete `{{vehicleIdForDelete}}`.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: 5. Admin Login (Super Admin)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "emailOrPhone": "superadmin@carboy.in",
+    "password": "SuperAdmin@123"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.tokens) {
+    bru.setEnvVar("adminAccessToken", res.body.data.tokens.accessToken);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

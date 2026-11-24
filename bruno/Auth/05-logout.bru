@@ -1,0 +1,24 @@
+meta {
+  name: 5. Logout
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("success is true", function () {
+    expect(res.body.data.success).to.equal(true);
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: 1. List Cities
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/cities
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns active, launched cities", function () {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.data.length).to.be.greaterThan(0);
+  });
+}

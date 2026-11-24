@@ -1,0 +1,30 @@
+meta {
+  name: 6. Admin Update Coupon
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/admin/coupons/{{couponId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+body:json {
+  {
+    "discountValue": 150
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("discount updated", function () {
+    expect(res.body.data.discountValue).to.equal(150);
+  });
+}

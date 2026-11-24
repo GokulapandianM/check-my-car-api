@@ -1,0 +1,16 @@
+meta {
+  name: Slots
+  seq: 7
+}
+
+docs {
+  # Slots flow
+
+  Public, no auth needed. Run the Cities folder's step 2 first (or just
+  "2. Get City By Slug" alone) to populate `{{cityId}}` — Chennai.
+
+  1. Get Available Slots — a date 5 days out (pre-request script computes
+     it), safely inside the 30-day booking window and past the 2-hour
+     minimum-advance-notice cutoff.
+  2. Get Available Dates — a 6-day range starting 5 days out.
+}

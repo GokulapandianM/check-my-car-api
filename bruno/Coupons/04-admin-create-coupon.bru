@@ -1,0 +1,43 @@
+meta {
+  name: 4. Admin Create Coupon
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/admin/coupons
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+body:json {
+  {
+    "code": "BRUNO{{timestamp}}",
+    "description": "Bruno collection demo coupon",
+    "discountType": "flat",
+    "discountValue": 100,
+    "minOrderAmount": 500,
+    "validFrom": "2024-01-01",
+    "validUntil": "2027-12-31"
+  }
+}
+
+script:pre-request {
+  bru.setVar("timestamp", Date.now());
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    bru.setEnvVar("couponId", res.body.data._id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}

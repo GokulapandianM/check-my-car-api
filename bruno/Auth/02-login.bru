@@ -1,0 +1,34 @@
+meta {
+  name: 2. Login
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "emailOrPhone": "{{testEmail}}",
+    "password": "S3curePass1"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.tokens) {
+    bru.setEnvVar("accessToken", res.body.data.tokens.accessToken);
+    bru.setEnvVar("refreshToken", res.body.data.tokens.refreshToken);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("returns tokens", function () {
+    expect(res.body.data.tokens.accessToken).to.be.a("string");
+  });
+}

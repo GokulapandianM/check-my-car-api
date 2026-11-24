@@ -1,0 +1,26 @@
+meta {
+  name: 8. Admin Get User
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/admin/users/{{testUserId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns the user with activity stats", function () {
+    expect(res.body.data.user.email).to.equal(bru.getEnvVar("testEmail"));
+    expect(res.body.data.bookingsCount).to.be.a("number");
+    expect(res.body.data.reportsCount).to.be.a("number");
+  });
+}

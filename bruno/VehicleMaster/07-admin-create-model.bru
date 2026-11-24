@@ -1,0 +1,35 @@
+meta {
+  name: 7. Admin Create Model
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin/vehicle-master/models
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+body:json {
+  {
+    "brandId": "{{testBrandId}}",
+    "name": "Test Hatch",
+    "category": "hatchback",
+    "fuelTypes": ["petrol", "cng"],
+    "transmissionTypes": ["manual"],
+    "yearsAvailable": { "from": 2018, "to": 2026 }
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("belongs to the throwaway brand", function () {
+    expect(res.body.data.brandId).to.equal(bru.getEnvVar("testBrandId"));
+  });
+}

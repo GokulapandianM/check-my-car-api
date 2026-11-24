@@ -1,0 +1,27 @@
+meta {
+  name: 8. Admin Analytics
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/admin/cities/analytics
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns one row per city", function () {
+    expect(res.body.data).to.be.an("array");
+    expect(res.body.data.length).to.be.greaterThan(0);
+    expect(res.body.data[0]).to.have.property("totalBookings");
+    expect(res.body.data[0]).to.have.property("revenue");
+  });
+}

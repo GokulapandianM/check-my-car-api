@@ -1,0 +1,26 @@
+meta {
+  name: 3. Get Booking
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/bookings/{{bookingId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns the booking, populated", function () {
+    expect(res.body.data._id).to.equal(bru.getEnvVar("bookingId"));
+    expect(res.body.data.vehicle.brandId.name).to.equal("Maruti Suzuki");
+    expect(res.body.data.cityId.name).to.equal("Chennai");
+  });
+}

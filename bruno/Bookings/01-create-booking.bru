@@ -1,0 +1,49 @@
+meta {
+  name: 1. Create Booking
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "vehicleId": "{{vehicleId}}",
+    "serviceType": "used_car",
+    "cityId": "{{cityId}}",
+    "date": "{{bookingDate}}",
+    "timeSlot": "08:00",
+    "address": "221B, Anna Nagar, Chennai"
+  }
+}
+
+script:pre-request {
+  const d = new Date();
+  d.setDate(d.getDate() + 7);
+  bru.setEnvVar("bookingDate", d.toISOString().slice(0, 10));
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    bru.setEnvVar("bookingId", res.body.data._id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("created pending with computed pricing", function () {
+    expect(res.body.data.status).to.equal("pending");
+    expect(res.body.data.bookingId).to.match(/^CMC-/);
+    expect(res.body.data.amount).to.be.greaterThan(res.body.data.basePrice);
+  });
+}

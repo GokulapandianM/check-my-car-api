@@ -1,0 +1,26 @@
+meta {
+  name: 9. Admin Analytics
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin/bookings/analytics
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns counts by status and service type", function () {
+    expect(res.body.data.totalBookings).to.be.greaterThan(0);
+    expect(res.body.data.byStatus).to.be.an("object");
+    expect(res.body.data.byServiceType).to.be.an("object");
+  });
+}

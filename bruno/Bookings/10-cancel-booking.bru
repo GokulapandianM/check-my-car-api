@@ -1,0 +1,32 @@
+meta {
+  name: 10. Cancel Booking
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/bookings/{{bookingId}}/cancel
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "reason": "Bruno collection demo cancellation"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("cancelled with full refund (>24hrs out)", function () {
+    expect(res.body.data.status).to.equal("cancelled");
+    expect(res.body.data.refundEligible).to.equal(true);
+    expect(res.body.data.refundAmount).to.equal(res.body.data.amount);
+  });
+}

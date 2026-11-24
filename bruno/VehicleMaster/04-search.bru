@@ -1,0 +1,25 @@
+meta {
+  name: 4. Search
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/vehicle-master/search?query=swift
+  body: none
+  auth: none
+}
+
+params:query {
+  query: swift
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns matching models", function () {
+    expect(res.body.data.models).to.be.an("array");
+    expect(res.body.data.models.length).to.be.greaterThan(0);
+  });
+}

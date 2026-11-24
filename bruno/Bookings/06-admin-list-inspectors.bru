@@ -1,0 +1,35 @@
+meta {
+  name: 6. Admin List Inspectors
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/users?role=inspector
+  body: none
+  auth: bearer
+}
+
+params:query {
+  role: inspector
+}
+
+auth:bearer {
+  token: {{adminAccessToken}}
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.data && res.body.data.data.length > 0) {
+    bru.setEnvVar("inspectorId", res.body.data.data[0]._id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("finds a seeded inspector", function () {
+    expect(res.body.data.data.length).to.be.greaterThan(0);
+    expect(bru.getEnvVar("inspectorId")).to.be.a("string");
+  });
+}

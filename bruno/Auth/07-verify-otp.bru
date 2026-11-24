@@ -1,0 +1,39 @@
+meta {
+  name: 7. Verify OTP
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/auth/verify-otp
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "emailOrPhone": "{{testEmail}}",
+    "otp": "{{otp}}",
+    "purpose": "login"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data && res.body.data.verificationToken) {
+    bru.setEnvVar("verificationToken", res.body.data.verificationToken);
+  }
+}
+
+docs {
+  Set the `otp` environment variable to the code from "6. Send OTP"'s
+  server console output before running this.
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("verified is true", function () {
+    expect(res.body.data.verified).to.equal(true);
+  });
+}

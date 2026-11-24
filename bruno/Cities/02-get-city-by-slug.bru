@@ -1,0 +1,27 @@
+meta {
+  name: 2. Get City By Slug
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/cities/chennai
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    bru.setEnvVar("cityId", res.body.data._id);
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns Chennai", function () {
+    expect(res.body.data.name).to.equal("Chennai");
+    expect(res.body.data.isActive).to.equal(true);
+  });
+}

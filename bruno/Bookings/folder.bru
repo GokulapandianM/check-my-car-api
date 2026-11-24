@@ -1,0 +1,28 @@
+meta {
+  name: Bookings
+  seq: 8
+}
+
+docs {
+  # Bookings flow
+
+  The core module — wires together Cities/Vehicles/Coupons/Slots. Run
+  first: Auth "1. Register" (`{{accessToken}}`), Cities "2. Get City By
+  Slug" (`{{cityId}}` = Chennai), Vehicles "1. Create Vehicle"
+  (`{{vehicleId}}`).
+
+  1. Create Booking — used_car, 7 days out, 08:00 slot. Real pricing
+     (base x city multiplier + 18% GST), captures `{{bookingId}}`
+     (Mongo _id, not the human-readable `bookingId` field — the env var
+     name predates that field and just means "the booking to act on").
+  2-3. List / Get (ownership-scoped to `{{accessToken}}`).
+  4. Reschedule — moves it out further, to a fresh unbooked slot.
+  5. Admin Login.
+  6. Admin List Users filtered `role=inspector` — captures
+     `{{inspectorId}}` (seeded Vijay Kumar) without hardcoding an id.
+  7. Admin Assign Inspector — auto-bumps status to `assigned`.
+  8. Admin Update Status — `assigned` -> `in_progress`.
+  9. Admin Analytics.
+  10. Cancel — >24hrs out, so this demonstrates the full-refund-eligible
+      path of the cancellation policy, not the 50%-fee path.
+}

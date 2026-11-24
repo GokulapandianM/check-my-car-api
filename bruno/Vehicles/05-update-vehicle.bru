@@ -1,0 +1,32 @@
+meta {
+  name: 5. Update Vehicle
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/vehicles/{{vehicleId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "odometer": 42000,
+    "color": "Fire Red"
+  }
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("vehicle updated", function () {
+    expect(res.body.data.odometer).to.equal(42000);
+    expect(res.body.data.color).to.equal("Fire Red");
+  });
+}

@@ -1,0 +1,43 @@
+meta {
+  name: 1. Create Vehicle
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/vehicles
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "brandId": "{{brandId}}",
+    "modelId": "{{modelId}}",
+    "year": 2021,
+    "fuelType": "petrol",
+    "transmission": "manual",
+    "color": "Pearl White",
+    "registrationNumber": "TN09AB1234"
+  }
+}
+
+script:post-response {
+  if (res.body && res.body.data) {
+    bru.setEnvVar("vehicleId", res.body.data._id);
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("vehicle created and populated", function () {
+    expect(res.body.data.brandId.name).to.equal("Maruti Suzuki");
+    expect(res.body.data.modelId.name).to.equal("Swift");
+  });
+}

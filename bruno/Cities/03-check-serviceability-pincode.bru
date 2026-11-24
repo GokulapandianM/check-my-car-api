@@ -1,0 +1,25 @@
+meta {
+  name: 3. Check Serviceability (pincode)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/cities/check-serviceability?pincode=600001
+  body: none
+  auth: none
+}
+
+params:query {
+  pincode: 600001
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("matches Chennai", function () {
+    expect(res.body.data.isServiceable).to.equal(true);
+    expect(res.body.data.city.slug).to.equal("chennai");
+  });
+}

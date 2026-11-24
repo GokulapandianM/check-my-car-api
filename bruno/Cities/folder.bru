@@ -1,0 +1,20 @@
+meta {
+  name: Cities
+  seq: 3
+}
+
+docs {
+  # Cities flow
+
+  Public browsing needs no auth.
+
+  1-4. Public: list, get by slug (captures `{{cityId}}` — a real, seeded,
+     active city other folders' bookings/slots requests rely on), and
+     serviceability checks (pincode + lat/lng).
+  5. Admin Login — as the seeded **super admin**, since Create/Update
+     City are `@Roles(SUPER_ADMIN)`-gated (Analytics is only `ADMIN`,
+     but super admin covers that too — the role guard is rank-based).
+  6-7. Admin creates/updates a throwaway test city — never the seeded
+     ones `{{cityId}}` points at.
+  8. Admin Analytics.
+}

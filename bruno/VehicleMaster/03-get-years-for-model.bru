@@ -1,0 +1,22 @@
+meta {
+  name: 3. Get Years for Model
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/vehicle-master/models/{{modelId}}/years
+  body: none
+  auth: none
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns a descending year range", function () {
+    expect(res.body.data.years).to.be.an("array");
+    expect(res.body.data.years.length).to.be.greaterThan(0);
+    expect(res.body.data.years[0]).to.be.greaterThan(res.body.data.years[res.body.data.years.length - 1]);
+  });
+}

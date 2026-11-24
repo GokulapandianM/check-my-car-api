@@ -1,0 +1,28 @@
+meta {
+  name: 3. Get Notification Preferences
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/users/notification-preferences
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns all 5 channels", function () {
+    expect(res.body.data.emailEnabled).to.be.a("boolean");
+    expect(res.body.data.smsEnabled).to.be.a("boolean");
+    expect(res.body.data.whatsappEnabled).to.be.a("boolean");
+    expect(res.body.data.pushEnabled).to.be.a("boolean");
+    expect(res.body.data.marketingEmails).to.be.a("boolean");
+  });
+}

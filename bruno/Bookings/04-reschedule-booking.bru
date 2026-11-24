@@ -1,0 +1,38 @@
+meta {
+  name: 4. Reschedule Booking
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/bookings/{{bookingId}}/reschedule
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "date": "{{rescheduleDate}}",
+    "timeSlot": "11:00"
+  }
+}
+
+script:pre-request {
+  const d = new Date();
+  d.setDate(d.getDate() + 9);
+  bru.setEnvVar("rescheduleDate", d.toISOString().slice(0, 10));
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("date/slot updated, reschedule counted", function () {
+    expect(res.body.data.scheduledTimeSlot).to.equal("11:00");
+    expect(res.body.data.rescheduleCount).to.equal(1);
+  });
+}

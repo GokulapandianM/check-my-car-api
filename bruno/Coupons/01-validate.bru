@@ -1,0 +1,34 @@
+meta {
+  name: 1. Validate Coupon
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/coupons/validate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "code": "WELCOME10",
+    "orderAmount": 2498,
+    "serviceType": "used_car"
+  }
+}
+
+tests {
+  test("status is 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("returns a discount breakdown", function () {
+    expect(res.body.data.valid).to.be.a("boolean");
+    expect(res.body.data.discountAmount).to.be.a("number");
+    expect(res.body.data.finalAmount).to.be.a("number");
+  });
+}

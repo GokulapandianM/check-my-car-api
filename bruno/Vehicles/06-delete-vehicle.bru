@@ -1,0 +1,24 @@
+meta {
+  name: 6. Delete Vehicle
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/vehicles/{{vehicleIdForDelete}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("deleted", function () {
+    expect(res.body.data.success).to.equal(true);
+  });
+}

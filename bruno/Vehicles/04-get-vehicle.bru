@@ -1,0 +1,24 @@
+meta {
+  name: 4. Get Vehicle
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/vehicles/{{vehicleId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("status is 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("returns the vehicle", function () {
+    expect(res.body.data._id).to.equal(bru.getEnvVar("vehicleId"));
+  });
+}
