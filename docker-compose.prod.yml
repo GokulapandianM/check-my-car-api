@@ -34,7 +34,8 @@ services:
       - redis_data:/data
 
   minio:
-    image: minio/minio:latest
+    # MinIO no longer publishes images to Docker Hub; Chainguard maintains a build.
+    image: cgr.dev/chainguard/minio:latest
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
