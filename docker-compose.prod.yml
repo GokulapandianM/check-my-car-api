@@ -23,6 +23,9 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    # Localhost-only, for MongoDB Compass over an SSH tunnel.
+    ports:
+      - '127.0.0.1:27017:27017'
     volumes:
       - mongodb_data:/data/db
 
