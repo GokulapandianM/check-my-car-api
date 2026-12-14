@@ -73,6 +73,31 @@ const SEED_USERS: SeedUser[] = [
   },
 ];
 
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Production never gets the demo accounts above (their passwords are public
+// in this repo) — only one super admin whose credentials come from env.
+function usersToSeed(): SeedUser[] {
+  if (!isProduction) return SEED_USERS;
+  const email = process.env.SEED_SUPERADMIN_EMAIL;
+  const phone = process.env.SEED_SUPERADMIN_PHONE;
+  const password = process.env.SEED_SUPERADMIN_PASSWORD;
+  if (!email || !phone || !password) {
+    throw new Error(
+      'Set SEED_SUPERADMIN_EMAIL, SEED_SUPERADMIN_PHONE and SEED_SUPERADMIN_PASSWORD to seed production.',
+    );
+  }
+  return [
+    {
+      email,
+      phone,
+      password,
+      fullName: 'Super Admin',
+      role: UserRole.SUPER_ADMIN,
+    },
+  ];
+}
+
 // Pincodes are a small representative sample per city, not exhaustive
 // real coverage — enough to exercise check-serviceability, expandable
 // later via the admin PATCH endpoint.
@@ -231,7 +256,8 @@ async function seed() {
   const couponsService = app.get(CouponsService);
   const inspectionTemplatesService = app.get(InspectionTemplatesService);
 
-  for (const seedUser of SEED_USERS) {
+  const seedUsers = usersToSeed();
+  for (const seedUser of seedUsers) {
     const existing = await usersService.findByEmail(seedUser.email);
     if (existing) {
       // eslint-disable-next-line no-console
@@ -308,8 +334,12 @@ async function seed() {
     );
   }
 
-  const superAdmin = await usersService.findByEmail('superadmin@carboy.in');
-  if (superAdmin) {
+  const superAdminSeed = seedUsers.find((u) => u.role === UserRole.SUPER_ADMIN);
+  const superAdmin = superAdminSeed
+    ? await usersService.findByEmail(superAdminSeed.email)
+    : null;
+  // Demo coupons (e.g. SAVE20) are dev-only; real ones are created from the CRM.
+  if (superAdmin && !isProduction) {
     for (const { cityName, ...seedCoupon } of SEED_COUPONS) {
       const existing = await couponsService.findByCode(seedCoupon.code);
       if (existing) {

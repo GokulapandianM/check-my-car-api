@@ -455,7 +455,11 @@ export class ReportsService {
   }
 
   private async renderPdf(html: string, reportNumber: string): Promise<Buffer> {
-    const browser = await puppeteer.launch({ headless: true });
+    // Container Chromium can't use its sandbox or the tiny default /dev/shm.
+    const browser = await puppeteer.launch({
+      headless: true,
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    });
     try {
       const page = await browser.newPage();
       await page.setContent(html, { waitUntil: 'load' });
