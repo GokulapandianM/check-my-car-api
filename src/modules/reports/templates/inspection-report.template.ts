@@ -68,8 +68,8 @@ export const INSPECTION_REPORT_TEMPLATE = `
   .item-label{font-weight:600;font-size:13px}
   .item-guidance{color:var(--muted);font-size:11px;margin-top:2px}
   .item-note{margin-top:8px;font-size:11.5px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:7px 9px}
-  .photos{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
-  .photos img{width:84px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+  .photos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .photos img{width:112px;height:85px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
   .section-title{font-size:15px;font-weight:700;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);break-after:avoid}
   .subitem-row{font-size:11.5px;margin-top:3px}
   .subitem-row .k{color:var(--muted)}
