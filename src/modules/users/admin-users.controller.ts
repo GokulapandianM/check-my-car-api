@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -22,6 +23,7 @@ import { VehiclesService } from '../vehicles/vehicles.service';
 import { AdminListUsersQueryDto } from './dto/admin-list-users-query.dto';
 import { AdminUpdateUserStatusDto } from './dto/admin-update-user-status.dto';
 import { UpdateAdminUserNotesDto } from './dto/update-admin-user-notes.dto';
+import { AdminCreateInspectorDto } from './dto/admin-create-inspector.dto';
 
 // Lives inside the users module (not the separate placeholder AdminModule)
 // so admin user-management logic stays next to UsersService rather than
@@ -51,6 +53,16 @@ export class AdminUsersController {
   @Get(':id')
   async getById(@Param('id') id: string) {
     return this.usersService.adminGetUserById(id);
+  }
+
+  @ApiOperation({
+    summary:
+      'Create an inspector account (returns a one-time temporary password)',
+  })
+  @ApiResponse({ status: 409, description: 'Email or phone already in use' })
+  @Post('inspectors')
+  async createInspector(@Body() dto: AdminCreateInspectorDto) {
+    return this.usersService.adminCreateInspector(dto);
   }
 
   @ApiOperation({ summary: "Suspend or reactivate a user's account" })

@@ -47,6 +47,106 @@ class NotificationPreferences {
   marketingEmails!: boolean;
 }
 
+// Inspector onboarding data, captured by the CRM's Create Inspector flow.
+// File fields hold MinIO object keys (inspector-document/<uuid>.<ext>), never
+// URLs — presigned URLs expire, so a fresh one is minted on each view.
+@Schema({ _id: false })
+class InspectorCertification {
+  @Prop({ required: true, trim: true })
+  name!: string;
+
+  @Prop({ trim: true })
+  issuingAuthority?: string;
+
+  @Prop()
+  issueDate?: string;
+
+  @Prop()
+  expiryDate?: string;
+
+  @Prop()
+  fileKey?: string;
+}
+
+@Schema({ _id: false })
+class InspectorDocuments {
+  @Prop()
+  aadhaar?: string;
+
+  @Prop()
+  panCard?: string;
+
+  @Prop()
+  drivingLicense?: string;
+
+  @Prop()
+  policeVerification?: string;
+}
+
+@Schema({ _id: false })
+class InspectorBankDetails {
+  @Prop({ trim: true })
+  accountHolderName?: string;
+
+  @Prop({ trim: true })
+  bankName?: string;
+
+  @Prop({ trim: true })
+  accountNumber?: string;
+
+  @Prop({ trim: true, uppercase: true })
+  ifscCode?: string;
+
+  @Prop({ enum: ['savings', 'current'] })
+  accountType?: string;
+
+  @Prop({ trim: true })
+  upiId?: string;
+}
+
+@Schema({ _id: false })
+class InspectorProfile {
+  @Prop()
+  profilePhotoKey?: string;
+
+  @Prop({ default: 0 })
+  experienceYears!: number;
+
+  @Prop({ type: [String], default: [] })
+  specializations!: string[];
+
+  @Prop({ type: [InspectorCertification], default: [] })
+  certifications!: InspectorCertification[];
+
+  @Prop({ type: [String], default: [] })
+  languages!: string[];
+
+  @Prop({ type: [String], default: [] })
+  assignedCities!: string[];
+
+  @Prop({ default: 15 })
+  serviceRadiusKm!: number;
+
+  // "<slot>-<day>" → available, e.g. { "Morning-Mon": true }.
+  @Prop({ type: Map, of: Boolean, default: {} })
+  availability!: Map<string, boolean>;
+
+  @Prop({ type: InspectorDocuments, default: () => ({}) })
+  documents!: InspectorDocuments;
+
+  @Prop({
+    enum: ['pending', 'in_progress', 'verified', 'rejected'],
+    default: 'pending',
+  })
+  backgroundVerificationStatus!: string;
+
+  @Prop({ type: InspectorBankDetails, default: () => ({}) })
+  bank!: InspectorBankDetails;
+
+  @Prop()
+  agreementKey?: string;
+}
+
 @Schema({ timestamps: true })
 export class User {
   @Prop({ required: true, unique: true, lowercase: true, trim: true })
@@ -104,6 +204,10 @@ export class User {
   // Booking.adminNotes.
   @Prop({ trim: true })
   adminNotes?: string;
+
+  // Only set on inspector accounts created through the CRM.
+  @Prop({ type: InspectorProfile })
+  inspectorProfile?: InspectorProfile;
 
   // Not @Prop-decorated — { timestamps: true } populates these on the
   // Mongoose schema automatically; declaring them here just gives the TS

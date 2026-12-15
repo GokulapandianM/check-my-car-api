@@ -3,5 +3,6 @@
 export enum UploadCategory {
   INSPECTION_PHOTO = 'inspection-photo',
   REPORT = 'report',
+  INSPECTOR_DOCUMENT = 'inspector-document',
   MISC = 'misc',
 }

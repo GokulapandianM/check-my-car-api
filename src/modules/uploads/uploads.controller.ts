@@ -26,6 +26,8 @@ import { UserRole } from '../../schemas/user.schema';
 import { UploadsService } from './uploads.service';
 import { UploadFileQueryDto } from './dto/upload-file-query.dto';
 import { FileKeyQueryDto } from './dto/file-key-query.dto';
+import { UploadCategory } from '../../common/enums/upload-category.enum';
+import { DocumentKeyQueryDto } from './dto/document-key-query.dto';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024; // 10MB — comfortably covers a phone-camera photo
 
@@ -61,6 +63,50 @@ export class UploadsController {
     @Query() query: UploadFileQueryDto,
   ) {
     return this.uploadsService.uploadFile(file, query.category);
+  }
+
+  @ApiOperation({
+    summary:
+      'Admin: upload an inspector onboarding document (image or PDF) to object storage',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Post('document')
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadDocument(
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new MaxFileSizeValidator({ maxSize: MAX_UPLOAD_SIZE_BYTES }),
+          new FileTypeValidator({
+            fileType: /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/,
+          }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+  ) {
+    return this.uploadsService.uploadFile(
+      file,
+      UploadCategory.INSPECTOR_DOCUMENT,
+    );
+  }
+
+  @ApiOperation({
+    summary: 'Admin: get a fresh presigned URL for an inspector document',
+  })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @Get('document-url')
+  async getDocumentUrl(@Query() query: DocumentKeyQueryDto) {
+    return { url: await this.uploadsService.getPresignedUrl(query.key) };
   }
 
   @ApiOperation({

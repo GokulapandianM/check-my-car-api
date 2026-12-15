@@ -4,6 +4,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { randomInt } from 'crypto';
+import * as bcrypt from 'bcrypt';
+import { AdminCreateInspectorDto } from './dto/admin-create-inspector.dto';
 import { Model, QueryFilter, Types } from 'mongoose';
 import { User, UserDocument, UserRole } from '../../schemas/user.schema';
 import { Booking, BookingDocument } from '../../schemas/booking.schema';
@@ -19,6 +22,19 @@ import {
   UserProfile,
   UserStats,
 } from './interfaces/user-profile.interface';
+
+const BCRYPT_ROUNDS = 10;
+// No 0/O/1/I/L — the admin reads this out or types it into a message.
+const PASSWORD_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+const PASSWORD_DIGITS = '23456789';
+
+// e.g. "CMC-KQTF-4829": always has an uppercase letter and a digit, so it
+// satisfies PASSWORD_REGEX for the inspector's later password change too.
+function generateTemporaryPassword(): string {
+  const pick = (chars: string, n: number) =>
+    Array.from({ length: n }, () => chars[randomInt(chars.length)]).join('');
+  return `CMC-${pick(PASSWORD_LETTERS, 4)}-${pick(PASSWORD_DIGITS, 4)}`;
+}
 
 const ACTIVE_BOOKING_STATUSES = [
   BookingStatus.PENDING,
@@ -320,6 +336,69 @@ export class UsersService {
     });
 
     return { data, total, page, limit };
+  }
+
+  // Creates a ready-to-use inspector account from the CRM onboarding form.
+  // The admin hands the one-time temporary password to the inspector (it's
+  // returned once and only its hash is stored); the inspector logs into the
+  // inspector app with their phone or email and should change it after.
+  async adminCreateInspector(
+    dto: AdminCreateInspectorDto,
+  ): Promise<{ user: UserDocument; temporaryPassword: string }> {
+    const email = dto.email.toLowerCase().trim();
+    const [existingEmail, existingPhone] = await Promise.all([
+      this.findByEmail(email),
+      this.findByPhone(dto.phone),
+    ]);
+    if (existingEmail) {
+      throw new ConflictException('An account with this email already exists');
+    }
+    if (existingPhone) {
+      throw new ConflictException(
+        'An account with this phone number already exists',
+      );
+    }
+
+    const temporaryPassword = generateTemporaryPassword();
+    const created = await this.userModel.create({
+      email,
+      phone: dto.phone,
+      password: await bcrypt.hash(temporaryPassword, BCRYPT_ROUNDS),
+      fullName: dto.fullName.trim(),
+      role: UserRole.INSPECTOR,
+      dateOfBirth: new Date(dto.dateOfBirth),
+      gender: dto.gender,
+      alternatePhone: dto.alternatePhone || undefined,
+      address: {
+        line1: dto.addressLine1,
+        line2: dto.addressLine2,
+        city: dto.city,
+        state: dto.state,
+        pincode: dto.pincode,
+      },
+      adminNotes: dto.adminNotes || undefined,
+      inspectorProfile: {
+        profilePhotoKey: dto.profilePhotoKey,
+        experienceYears: dto.experienceYears,
+        specializations: dto.specializations,
+        certifications: dto.certifications,
+        languages: dto.languages,
+        assignedCities: dto.assignedCities,
+        serviceRadiusKm: dto.serviceRadiusKm,
+        availability: Object.fromEntries(
+          Object.entries(dto.availability).filter(
+            ([, available]) => available === true,
+          ),
+        ),
+        documents: dto.documents,
+        backgroundVerificationStatus: dto.backgroundVerificationStatus,
+        bank: dto.bank,
+        agreementKey: dto.agreementKey,
+      },
+    });
+
+    const user = await this.getOrThrow(String(created._id));
+    return { user, temporaryPassword };
   }
 
   async adminGetUserById(id: string): Promise<AdminUserDetail> {
