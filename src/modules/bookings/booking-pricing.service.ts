@@ -1,7 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ServiceType } from '../../common/enums/service-type.enum';
-import { PackageTier } from '../../common/enums/package-tier.enum';
-import { PACKAGE_PRICES, SERVICE_BASE_PRICES } from './config/pricing.config';
+import {
+  SEATER_PRICES,
+  SERVICE_BASE_PRICES,
+  SeatingCapacity,
+} from './config/pricing.config';
 
 export interface PricingBreakdown {
   basePrice: number;
@@ -16,23 +19,24 @@ const round2 = (value: number): number => Math.round(value * 100) / 100;
 export class BookingPricingService {
   // discountAmount is expected to already be computed and validated by
   // CouponsService.validate() before this is called — this service only
-  // does the base-price/multiplier arithmetic on top of it. packageTier
-  // is required for USED_CAR (its only price points are per-tier) and
-  // ignored for every other service type.
+  // does the base-price/multiplier arithmetic on top of it.
+  // seatingCapacity is required for services priced by car size (used car,
+  // PDI) and ignored for the rest.
   compute(
     serviceType: ServiceType,
     cityMultiplier: number,
     discountAmount: number,
-    packageTier?: PackageTier,
+    seatingCapacity?: SeatingCapacity,
   ): PricingBreakdown {
     let rawBase: number | undefined;
-    if (serviceType === ServiceType.USED_CAR) {
-      if (!packageTier) {
+    const bySeats = SEATER_PRICES[serviceType];
+    if (bySeats) {
+      if (!seatingCapacity) {
         throw new BadRequestException(
-          'packageTier is required for used_car bookings',
+          'Please choose whether the car is a 5 seater or 7 seater',
         );
       }
-      rawBase = PACKAGE_PRICES[packageTier];
+      rawBase = bySeats[seatingCapacity];
     } else {
       rawBase = SERVICE_BASE_PRICES[serviceType];
     }

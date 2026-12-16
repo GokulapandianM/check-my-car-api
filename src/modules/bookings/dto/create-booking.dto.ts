@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsEnum,
+  IsIn,
   IsMongoId,
   IsOptional,
   IsString,
@@ -9,6 +10,7 @@ import {
 } from 'class-validator';
 import { ServiceType } from '../../../common/enums/service-type.enum';
 import { PackageTier } from '../../../common/enums/package-tier.enum';
+import { SEATING_CAPACITIES, SeatingCapacity } from '../config/pricing.config';
 
 export class CreateBookingDto {
   @ApiProperty()
@@ -20,9 +22,17 @@ export class CreateBookingDto {
   serviceType!: ServiceType;
 
   @ApiPropertyOptional({
-    enum: PackageTier,
-    description: 'Required when serviceType is used_car; ignored otherwise',
+    enum: SEATING_CAPACITIES,
+    description: 'Car size — required for used_car and pdi (priced by seats)',
   })
+  @IsOptional()
+  @IsIn(SEATING_CAPACITIES)
+  seatingCapacity?: SeatingCapacity;
+
+  // Retired: used-car Standard/Comprehensive packages were replaced by
+  // seat-based pricing. Still accepted (and ignored) so a browser tab
+  // opened before the change doesn't hit a validation error.
+  @ApiPropertyOptional({ enum: PackageTier, deprecated: true })
   @IsOptional()
   @IsEnum(PackageTier)
   packageTier?: PackageTier;

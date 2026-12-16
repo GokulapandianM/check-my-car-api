@@ -31,12 +31,14 @@ export class Booking {
   @Prop({ type: String, enum: ServiceType, required: true })
   serviceType!: ServiceType;
 
-  // Only meaningful (and set) for serviceType USED_CAR — its only price
-  // points are per-tier. Persisted so the actual price basis a customer
-  // picked is on the record, not just derivable from amount after the
-  // fact.
+  // Retired used-car package (Standard/Comprehensive) — only set on
+  // bookings made before seat-based pricing; new bookings leave it null.
   @Prop({ type: String, enum: PackageTier, default: null })
   packageTier?: PackageTier | null;
+
+  // Car size the price was based on (used car and PDI): 5 or 7 seater.
+  @Prop({ type: Number, enum: [5, 7], default: null })
+  seatingCapacity?: number | null;
 
   @Prop({
     type: String,

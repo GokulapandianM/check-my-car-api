@@ -1,26 +1,28 @@
 import { ServiceType } from '../../../common/enums/service-type.enum';
-import { PackageTier } from '../../../common/enums/package-tier.enum';
 
 // Final, all-inclusive prices — exactly what's advertised on the
-// marketing site and what the customer app's Pricing/Payment steps
-// display before charging, so what's shown is always what's charged.
-// USED_CAR has no flat price here: it's priced per PACKAGE_PRICES below
-// instead. OBD is unreachable from the real customer UI (service was
-// pulled from the customer-facing site) — left as historical/CRM-only
-// config, not advertised anywhere live, so not corrected to match it.
-// Fleet has no fixed price anywhere (marketing literally says "Custom")
-// and is intentionally excluded — self-serve booking creation rejects it
-// and points to a contact-sales flow instead.
-export const SERVICE_BASE_PRICES: Partial<Record<ServiceType, number>> = {
-  [ServiceType.PDI]: 2500,
-  [ServiceType.OBD]: 999,
+// marketing site and what the customer app's booking steps display before
+// charging, so what's shown is always what's charged.
+
+// Car size the customer picks in the booking flow's Car Details step.
+export const SEATING_CAPACITIES = [5, 7] as const;
+export type SeatingCapacity = (typeof SEATING_CAPACITIES)[number];
+
+// Used car and PDI are priced by car size. Mirrored in the customer app's
+// src/lib/booking/pricing.ts.
+export const SEATER_PRICES: Partial<
+  Record<ServiceType, Record<SeatingCapacity, number>>
+> = {
+  [ServiceType.USED_CAR]: { 5: 2000, 7: 2500 },
+  [ServiceType.PDI]: { 5: 2500, 7: 3000 },
 };
 
-// Matches the customer app's own USED_CAR_PACKAGES exactly (book/(form)/
-// pricing/page.tsx) — the only service with more than one price point.
-export const PACKAGE_PRICES: Record<PackageTier, number> = {
-  [PackageTier.STANDARD]: 1500,
-  [PackageTier.COMPREHENSIVE]: 2500,
+// Services with one flat price. OBD is unreachable from the customer UI
+// (kept as CRM-only config). Fleet has no fixed price anywhere and is
+// intentionally absent — self-serve booking rejects it and points to a
+// contact-sales flow instead.
+export const SERVICE_BASE_PRICES: Partial<Record<ServiceType, number>> = {
+  [ServiceType.OBD]: 999,
 };
 
 // Matches the Slots module's own MIN_ADVANCE_NOTICE_HOURS boundary logic

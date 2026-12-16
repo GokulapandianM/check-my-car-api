@@ -124,7 +124,7 @@ export class BookingsService {
         dto.serviceType,
         city.basePriceMultiplier,
         0,
-        dto.packageTier,
+        dto.seatingCapacity,
       );
       const result = await this.couponsService.validate(userId, {
         code: dto.couponCode,
@@ -145,7 +145,7 @@ export class BookingsService {
       dto.serviceType,
       city.basePriceMultiplier,
       discountAmount,
-      dto.packageTier,
+      dto.seatingCapacity,
     );
 
     const bookingId = await this.bookingIdGenerator.generate();
@@ -155,7 +155,7 @@ export class BookingsService {
       customer: userId,
       vehicle: dto.vehicleId,
       serviceType: dto.serviceType,
-      packageTier: dto.packageTier ?? null,
+      seatingCapacity: dto.seatingCapacity ?? null,
       status: BookingStatus.PENDING,
       scheduledDate: new Date(`${dto.date}T00:00:00`),
       scheduledTimeSlot: dto.timeSlot,
