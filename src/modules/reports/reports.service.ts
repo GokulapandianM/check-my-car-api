@@ -10,6 +10,7 @@ import { Queue } from 'bullmq';
 import { Model } from 'mongoose';
 import * as Handlebars from 'handlebars';
 import puppeteer from 'puppeteer';
+import sharp from 'sharp';
 import { Report, ReportDocument } from '../../schemas/report.schema';
 import {
   Inspection,
@@ -28,6 +29,8 @@ import { ReportNumberGeneratorService } from './report-number-generator.service'
 import { INSPECTION_REPORT_TEMPLATE } from './templates/inspection-report.template';
 
 const REPORTS_QUEUE = 'reports';
+// Matches VEHICLE_FRONT_VIEW_ITEM.id in the inspection template seed data.
+const COVER_PHOTO_ITEM_ID = 'vehicle-front-view';
 
 interface Caller {
   userId: string;
@@ -49,11 +52,22 @@ export interface ReportViewData {
   templateName: string;
   vehicle: {
     title: string;
+    brand: string;
+    model: string;
+    year: number | null;
+    variant: string;
+    color: string;
+    vin: string;
+    odometerKm: number | null;
     registrationNumber: string;
     fuelType: string;
     transmissionType: string;
   };
   cityName: string;
+  // Full front view of the car (the template's cover-photo item), falling
+  // back to the front bumper photo, then any exterior photo — null when the
+  // inspection has no suitable photo at all.
+  coverPhotoUrl: string | null;
   overallScore: number | null;
   rating: InspectionRating | null;
   verdict: InspectionVerdict | null;
@@ -155,6 +169,75 @@ function formatDate(date: Date | string | null | undefined): string | null {
     month: 'short',
     year: 'numeric',
   });
+}
+
+const TONE_LABEL: Record<Tone, string> = {
+  good: 'GOOD',
+  fair: 'FAIR',
+  poor: 'NEEDS ATTENTION',
+  neutral: 'NOT SCORED',
+};
+
+// Statuses that mean "something to look at" in a section summary.
+const ATTENTION_STATUSES = new Set<InspectionItemStatus>([
+  InspectionItemStatus.WARNING,
+  InspectionItemStatus.CRITICAL,
+  InspectionItemStatus.DAMAGED,
+  InspectionItemStatus.REPAINTED,
+  InspectionItemStatus.REPLACED,
+]);
+
+// First line of the cover title, by inspection type.
+function coverTitleFor(templateName: string): string {
+  const name = templateName.toLowerCase();
+  if (name.includes('comprehensive')) return 'Comprehensive';
+  if (name.includes('pdi')) return 'Pre-Delivery';
+  if (name.includes('obd')) return 'OBD Diagnostic';
+  if (name.includes('fleet')) return 'Fleet';
+  return 'Detailed';
+}
+
+// One plain-language line per section, built only from what the inspector
+// recorded — e.g. "All 18 checks passed — no issues found."
+function summariseSection(
+  items: Array<{ label: string; status?: InspectionItemStatus }>,
+): string {
+  const statusItems = items.filter((i) => i.status);
+  const checked = statusItems.filter(
+    (i) => i.status !== InspectionItemStatus.NOT_CHECKED,
+  );
+  const flagged = checked.filter((i) => ATTENTION_STATUSES.has(i.status!));
+  if (statusItems.length === 0) {
+    return `${items.length} measurement${items.length === 1 ? '' : 's'} recorded — see the detailed checklist.`;
+  }
+  if (checked.length === 0) return 'Not inspected during this visit.';
+  if (flagged.length === 0) {
+    return `All ${checked.length} checks passed — no issues found.`;
+  }
+  const names = flagged
+    .slice(0, 3)
+    .map((i) => `${i.label} (${STATUS_LABEL[i.status!].toLowerCase()})`)
+    .join(', ');
+  const more = flagged.length > 3 ? ` and ${flagged.length - 3} more` : '';
+  return `${checked.length} checks done; ${flagged.length} need${flagged.length === 1 ? 's' : ''} attention: ${names}${more}.`;
+}
+
+function recommendationFor(
+  verdict: InspectionVerdict | null,
+  issueCount: number,
+): string {
+  switch (verdict) {
+    case InspectionVerdict.RECOMMENDED:
+      return issueCount > 0
+        ? 'Based on this inspection the vehicle is in sound overall condition and is recommended. The minor points below are worth addressing.'
+        : 'Based on this inspection the vehicle is in sound overall condition and is recommended. No issues needing attention were found.';
+    case InspectionVerdict.RECOMMENDED_WITH_CONDITIONS:
+      return 'The vehicle is recommended on the condition that the issues below are fixed, or factored into the price, before you proceed.';
+    case InspectionVerdict.NOT_RECOMMENDED:
+      return 'The vehicle is not recommended in its current condition. Please review the issues below carefully before making a decision.';
+    default:
+      return 'The final verdict for this inspection is pending review.';
+  }
 }
 
 @Injectable()
@@ -271,7 +354,9 @@ export class ReportsService {
         String(report.inspection),
         report,
       );
-      const html = this.template(this.toHandlebarsData(viewData));
+      const html = this.template(
+        await this.inlinePhotos(this.toHandlebarsData(viewData)),
+      );
       const pdfBuffer = await this.renderPdf(html, report.reportNumber);
 
       const upload = await this.uploadsService.uploadBuffer(
@@ -454,6 +539,75 @@ export class ReportsService {
     }
   }
 
+  // Phone photos are several MB each, and Chromium embeds them in the PDF
+  // at full size — a 20-photo report came out at ~35 MB. Each photo is
+  // fetched once, shrunk to what its slot actually needs, and inlined as a
+  // JPEG data URI. A photo that can't be fetched keeps its URL, so it still
+  // renders (just unoptimised) instead of breaking the report.
+  private async inlinePhotos(
+    data: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const cache = new Map<string, Promise<string>>();
+    const shrink = (url: string, maxWidth: number): Promise<string> => {
+      if (!url) return Promise.resolve(url);
+      const key = `${maxWidth}|${url}`;
+      let pending = cache.get(key);
+      if (!pending) {
+        pending = (async () => {
+          try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const jpeg = await sharp(Buffer.from(await res.arrayBuffer()))
+              .rotate() // honour the phone's EXIF orientation
+              .resize({ width: maxWidth, withoutEnlargement: true })
+              .jpeg({ quality: 72, mozjpeg: true })
+              .toBuffer();
+            return `data:image/jpeg;base64,${jpeg.toString('base64')}`;
+          } catch (err) {
+            this.logger.warn(
+              `Report photo not optimised (${this.describeError(err)})`,
+            );
+            return url;
+          }
+        })();
+        cache.set(key, pending);
+      }
+      return pending;
+    };
+
+    type Issue = { photoUrl: string };
+    type Section = { items: Array<{ photoUrls: string[] }> };
+    const issues = data.issues as Issue[];
+    const sections = data.sections as Section[];
+
+    const [coverPhotoUrl, issuePhotos, sectionPhotos] = await Promise.all([
+      shrink(data.coverPhotoUrl as string, 1600),
+      Promise.all(issues.map((i) => shrink(i.photoUrl, 1200))),
+      Promise.all(
+        sections.map((sec) =>
+          Promise.all(
+            sec.items.map((item) =>
+              Promise.all(item.photoUrls.map((u) => shrink(u, 600))),
+            ),
+          ),
+        ),
+      ),
+    ]);
+
+    return {
+      ...data,
+      coverPhotoUrl,
+      issues: issues.map((i, n) => ({ ...i, photoUrl: issuePhotos[n] })),
+      sections: sections.map((sec, a) => ({
+        ...sec,
+        items: sec.items.map((item, b) => ({
+          ...item,
+          photoUrls: sectionPhotos[a][b],
+        })),
+      })),
+    };
+  }
+
   private async renderPdf(html: string, reportNumber: string): Promise<Buffer> {
     // Container Chromium can't use its sandbox or the tiny default /dev/shm.
     const browser = await puppeteer.launch({
@@ -538,6 +692,10 @@ export class ReportsService {
       brandId?: { name?: string };
       modelId?: { name?: string };
       year?: number;
+      variant?: string;
+      color?: string;
+      vin?: string;
+      odometer?: number;
       registrationNumber?: string;
       fuelType?: string;
       transmissionType?: string;
@@ -608,6 +766,19 @@ export class ReportsService {
       };
     });
 
+    const firstPhotoOf = (itemId: string): string | null => {
+      for (const s of sections) {
+        const item = s.items.find((i) => i.id === itemId);
+        if (item?.photoUrls.length) return item.photoUrls[0];
+      }
+      return null;
+    };
+    const coverPhotoUrl =
+      firstPhotoOf(COVER_PHOTO_ITEM_ID) ??
+      firstPhotoOf('front-bumper') ??
+      sections[0]?.items.find((i) => i.photoUrls.length)?.photoUrls[0] ??
+      null;
+
     return {
       reportNumber: report.reportNumber,
       shareToken: report.shareToken,
@@ -621,11 +792,19 @@ export class ReportsService {
         title: [vehicle.brandId?.name, vehicle.modelId?.name, vehicle.year]
           .filter(Boolean)
           .join(' '),
+        brand: vehicle.brandId?.name ?? '',
+        model: vehicle.modelId?.name ?? '',
+        year: vehicle.year ?? null,
+        variant: vehicle.variant ?? '',
+        color: vehicle.color ?? '',
+        vin: vehicle.vin ?? '',
+        odometerKm: vehicle.odometer ?? null,
         registrationNumber: vehicle.registrationNumber ?? '',
         fuelType: vehicle.fuelType ?? '',
         transmissionType: vehicle.transmissionType ?? '',
       },
       cityName: city?.name ?? '',
+      coverPhotoUrl,
       overallScore: inspection.scoring.overallScore,
       rating: inspection.scoring.rating ?? null,
       verdict: inspection.scoring.verdict ?? null,
@@ -638,45 +817,102 @@ export class ReportsService {
   // PDF-specific presentation layer: raw ReportViewData -> the
   // display-string/tone shape the Handlebars template expects.
   private toHandlebarsData(view: ReportViewData): Record<string, unknown> {
+    const { vehicle } = view;
+    // The cover photo item is shown on the cover, not as a checklist row,
+    // and isn't an inspection "check".
+    const checkSections = view.sections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((i) => i.type !== InspectionItemType.PHOTO),
+      }))
+      .filter((section) => section.items.length > 0);
+
+    const totalChecks = checkSections.reduce((n, s) => n + s.items.length, 0);
+    const photoCount = view.sections.reduce(
+      (n, s) => n + s.items.reduce((m, i) => m + i.photoUrls.length, 0),
+      0,
+    );
+
+    const itemById = new Map(
+      view.sections.flatMap((s) =>
+        s.items.map((i) => [`${s.id}::${i.id}`, { item: i, section: s }]),
+      ),
+    );
+    const issues = view.keyFindings.map((f) => {
+      const found = itemById.get(`${f.sectionId}::${f.itemId}`);
+      return {
+        label: f.label,
+        sectionName: found?.section.name ?? '',
+        statusLabel: STATUS_LABEL[f.status],
+        tone: STATUS_TONE[f.status],
+        note: f.note ?? '',
+        photoUrl: found?.item.photoUrls[0] ?? '',
+      };
+    });
+
+    const verdictLabel = view.verdict
+      ? VERDICT_LABEL[view.verdict]
+      : 'Pending Review';
+    const odometer =
+      vehicle.odometerKm === null
+        ? ''
+        : `${vehicle.odometerKm.toLocaleString('en-IN')} km`;
+    const detailRows = [
+      ['Vehicle Name', vehicle.model],
+      ['Manufacturer', vehicle.brand],
+      ['Variant', vehicle.variant],
+      ['Model Year', vehicle.year ? String(vehicle.year) : ''],
+      ['Registration No.', vehicle.registrationNumber],
+      ['VIN Number', vehicle.vin],
+      ['Fuel Type', vehicle.fuelType],
+      ['Transmission', vehicle.transmissionType],
+      ['Odometer Reading', odometer],
+      ['Colour', vehicle.color],
+      ['Inspection Location', view.cityName],
+      ['Date of Inspection', formatDate(view.inspectionDate) ?? ''],
+      ['Inspection Type', view.templateName],
+      ['Name of the Inspector', view.inspectorName],
+    ]
+      .filter(([, value]) => !!value)
+      .map(([label, value]) => ({ label, value }));
+
     return {
       reportNumber: view.reportNumber,
       generatedAtFormatted: formatDate(view.generatedAt ?? new Date()),
       inspectionDateFormatted: formatDate(view.inspectionDate ?? new Date()),
       inspectorName: view.inspectorName,
       templateName: view.templateName,
-      vehicleTitle: view.vehicle.title,
-      registrationNumber: view.vehicle.registrationNumber || '—',
-      fuelType: view.vehicle.fuelType || '—',
-      transmissionType: view.vehicle.transmissionType || '—',
-      cityName: view.cityName || '—',
+      vehicleTitle: vehicle.title,
+      coverTitleTop: coverTitleFor(view.templateName),
+      coverSubtitle: [
+        vehicle.registrationNumber,
+        vehicle.fuelType,
+        vehicle.transmissionType,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+        .toUpperCase(),
+      coverPhotoUrl: view.coverPhotoUrl ?? '',
+      totalChecks,
+      photoCount,
+      detailRows,
       overallScoreDisplay:
         view.overallScore === null ? '—' : String(view.overallScore),
       scoreTone: scoreTone(view.overallScore),
       ratingLabel: view.rating ? RATING_LABEL[view.rating] : 'Unscored',
-      verdictLabel: view.verdict
-        ? VERDICT_LABEL[view.verdict]
-        : 'Pending Review',
+      verdictLabel,
       verdictTone: view.verdict ? VERDICT_TONE[view.verdict] : 'neutral',
-      sectionScores: view.sectionScores.map((s) => ({
-        sectionName: s.sectionName,
-        scoreDisplay: s.score === null ? 'Not scored' : `${s.score} / 100`,
-        tone: scoreTone(s.score),
-        toneLabel:
-          scoreTone(s.score) === 'good'
-            ? 'Good'
-            : scoreTone(s.score) === 'fair'
-              ? 'Fair'
-              : scoreTone(s.score) === 'poor'
-                ? 'Needs Attention'
-                : 'Not Scored',
+      verdictFontSize: verdictLabel.length > 16 ? 18 : 30,
+      recommendationText: recommendationFor(view.verdict, issues.length),
+      sectionSummaries: checkSections.map((section) => ({
+        name: section.name,
+        scoreDisplay: section.score === null ? '—' : `${section.score}`,
+        tone: scoreTone(section.score),
+        toneLabel: TONE_LABEL[scoreTone(section.score)],
+        summary: summariseSection(section.items),
       })),
-      keyFindings: view.keyFindings.map((f) => ({
-        label: f.label,
-        statusLabel: STATUS_LABEL[f.status],
-        tone: STATUS_TONE[f.status],
-        note: f.note ?? '',
-      })),
-      sections: view.sections.map((section) => ({
+      issues,
+      sections: checkSections.map((section) => ({
         name: section.name,
         scoreDisplay:
           section.score === null ? 'Not scored' : `${section.score} / 100`,

@@ -73,7 +73,8 @@ function pick(
       allowedStatuses:
         merged.type === InspectionItemType.NUMBER_INPUT ||
         merged.type === InspectionItemType.TEXT_AREA ||
-        merged.type === InspectionItemType.COMPOSITE
+        merged.type === InspectionItemType.COMPOSITE ||
+        merged.type === InspectionItemType.PHOTO
           ? []
           : (merged.allowedStatuses ?? STATUS_BASIC),
       guidance: merged.guidance,
@@ -2521,10 +2522,43 @@ const fleetInspection: CreateInspectionTemplateDto = {
   },
 };
 
+// The report's cover photo. A photo-only item (never scored, not counted as
+// a check point), placed first in every template so the inspector captures
+// it before anything else. Shared with the migration that adds it to
+// templates already in the database.
+export const VEHICLE_FRONT_VIEW_ITEM: TemplateItemDto = {
+  id: 'vehicle-front-view',
+  label: 'Full Front View of the Car',
+  type: InspectionItemType.PHOTO,
+  required: true,
+  photoRequired: true,
+  photoCountMin: 1,
+  allowedStatuses: [],
+  guidance:
+    'Stand 3–4 metres in front of the car and capture the whole car — bumper, grille, headlights and roof — in one landscape photo. This becomes the report cover.',
+  weight: 0,
+  subItems: [],
+};
+
+function withFrontViewPhoto(
+  template: CreateInspectionTemplateDto,
+): CreateInspectionTemplateDto {
+  const [first, ...rest] = template.structure.sections;
+  return {
+    ...template,
+    structure: {
+      sections: [
+        { ...first, items: [VEHICLE_FRONT_VIEW_ITEM, ...first.items] },
+        ...rest,
+      ],
+    },
+  };
+}
+
 export const SEED_INSPECTION_TEMPLATES: CreateInspectionTemplateDto[] = [
   usedCarStandard,
   usedCarComprehensive,
   newCarPdi,
   obdDiagnostic,
   fleetInspection,
-];
+].map(withFrontViewPhoto);

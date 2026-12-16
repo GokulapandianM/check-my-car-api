@@ -14,6 +14,7 @@ import { ServiceType } from '../../common/enums/service-type.enum';
 import { BrandCategory } from '../../common/enums/brand-category.enum';
 import { VehicleBodyCategory } from '../../common/enums/vehicle-body-category.enum';
 import { TemplateVehicleCategory } from '../../common/enums/template-vehicle-category.enum';
+import { InspectionItemType } from '../../common/enums/inspection-item-type.enum';
 import {
   CreateInspectionTemplateDto,
   TemplateSectionDto,
@@ -39,8 +40,14 @@ const BODY_CATEGORY_MAP: Partial<
   [VehicleBodyCategory.SUV]: TemplateVehicleCategory.SUV,
 };
 
+// Photo-only items (e.g. the cover photo) aren't inspection checks, so they
+// don't count towards a template's advertised number of points.
+function checkCount(items: { type: InspectionItemType }[]): number {
+  return items.filter((i) => i.type !== InspectionItemType.PHOTO).length;
+}
+
 function totalItemsIn(sections: TemplateSectionDto[]): number {
-  return sections.reduce((sum, s) => sum + s.items.length, 0);
+  return sections.reduce((sum, s) => sum + checkCount(s.items), 0);
 }
 
 @Injectable()
@@ -70,7 +77,7 @@ export class InspectionTemplatesService {
 
     const sectionsWithCounts = dto.structure.sections.map((section) => ({
       ...section,
-      totalItems: section.items.length,
+      totalItems: checkCount(section.items),
     }));
 
     return this.templateModel.create({
@@ -144,7 +151,7 @@ export class InspectionTemplatesService {
         structure: {
           sections: dto.structure.sections.map((section) => ({
             ...section,
-            totalItems: section.items.length,
+            totalItems: checkCount(section.items),
           })),
         },
         totalPoints: totalItemsIn(dto.structure.sections),

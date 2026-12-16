@@ -577,6 +577,7 @@ export class InspectionsService {
           numberValue?: number;
           textValue?: string;
           subItemValues?: Record<string, string | number>;
+          photoKeys?: string[];
         }
       | undefined,
   ): boolean {
@@ -591,6 +592,10 @@ export class InspectionsService {
       case InspectionItemType.COMPOSITE:
         return item.subItems.every(
           (sub) => response.subItemValues?.[sub.id] !== undefined,
+        );
+      case InspectionItemType.PHOTO:
+        return (
+          (response.photoKeys?.length ?? 0) >= Math.max(1, item.photoCountMin)
         );
       default:
         return false;
