@@ -13,8 +13,8 @@ export type SeatingCapacity = (typeof SEATING_CAPACITIES)[number];
 export const SEATER_PRICES: Partial<
   Record<ServiceType, Record<SeatingCapacity, number>>
 > = {
-  [ServiceType.USED_CAR]: { 5: 2000, 7: 2500 },
-  [ServiceType.PDI]: { 5: 2500, 7: 3000 },
+  [ServiceType.USED_CAR]: { 5: 1999, 7: 2499 },
+  [ServiceType.PDI]: { 5: 2499, 7: 2999 },
 };
 
 // Services with one flat price. OBD is unreachable from the customer UI
