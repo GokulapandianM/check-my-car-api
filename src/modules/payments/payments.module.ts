@@ -8,6 +8,7 @@ import { PaymentsController } from './payments.controller';
 import { AdminPaymentsController } from './admin-payments.controller';
 import { PaymentsService } from './payments.service';
 import { razorpayClientProvider } from './razorpay.provider';
+import { ReceiptService } from './receipt/receipt.service';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { razorpayClientProvider } from './razorpay.provider';
     UsersModule,
   ],
   controllers: [PaymentsController, AdminPaymentsController],
-  providers: [PaymentsService, razorpayClientProvider],
+  providers: [PaymentsService, ReceiptService, razorpayClientProvider],
   exports: [PaymentsService],
 })
 export class PaymentsModule {}
